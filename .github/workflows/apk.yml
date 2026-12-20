@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -20,3 +22,10 @@ jobs:
         with:
           name: gestionale-kumar-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Pubblica APK scaricabile (Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Gestionale-Kumar.apk
+          gh release delete apk-ultimo --yes --cleanup-tag || true
+          gh release create apk-ultimo Gestionale-Kumar.apk --title "Gestionale Kumar (ultimo APK)" --notes "APK aggiornato automaticamente."

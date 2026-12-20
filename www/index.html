@@ -427,7 +427,7 @@ const ICO={ctl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const $=s=>document.querySelector(s);
 const kt=(c,i,l,v,s)=>`<div class="kt k${c}"><i>${ICO[i]||''}</i><div><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div></div>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let db=null,user=null,role=null,myId=null,myName='',ready=false,S={aut:[],pre:{},tra:[],via:{},pf:{},pfp:{},pm:{},pmp:{},mez:[],rim:[],km:[],ass:[],uso:{},kms:{},inc:{},ist:{},doc:{},pg:{},rc:{},sc:[],fz:{},cl:[]},tab='presenze',drv=null,armed=null,draft='',msg='',linking=null,hits=[],names={};
+let asBy=null,db=null,user=null,role=null,myId=null,myName='',ready=false,S={aut:[],pre:{},tra:[],via:{},pf:{},pfp:{},pm:{},pmp:{},mez:[],rim:[],km:[],ass:[],uso:{},kms:{},inc:{},ist:{},doc:{},pg:{},rc:{},sc:[],fz:{},cl:[]},tab='presenze',drv=null,armed=null,draft='',msg='',linking=null,hits=[],names={};
 const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
 const todayPlus=n=>{const d=new Date(),p=x=>String(x).padStart(2,'0');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
 let month=today().slice(0,7);
@@ -957,7 +957,7 @@ function _render0(){
   const cg=adm?(GRP.find(g=>g[3].some(s=>s[0]===tab))||GRP[0]):null;
   const subOn=s=>s[0]===tab&&(s[2]===undefined||s[2]===mzsub);
   const strip=adm?`<nav class="gt" aria-label="Sezioni di ${esc(cg[1])}">${cg[3].map(s=>`<button class="gtb ${subOn(s)?'on':''}" data-tab="${s[0]}"${s[2]?` data-mzsub="${s[2]}"`:''}${subOn(s)?' aria-current="page"':''}>${s[1]}${s[0]==='ctl'&&nc?`<em class="bdg">${nc}</em>`:''}</button>`).join('')}</nav>`:'';
-  let h='<div class="shell"><aside><div class="brand"><i style="font-size:14.5px;font-weight:800">KT</i>Gestionale Kumar</div>'+(adm?`<div class="sw"><button class="swbtn" data-swt="1"><span style="display:flex;align-items:center;gap:8px">${ICO.sw}Cambia profilo</span> <span>${swOpen?'▴':'▾'}</span></button>${swOpen?'<div class="swmenu"><div class="swc">✓ Gestionale Kumar (titolare)</div>'+SITES.map(x=>`<a href="${x[1]}" target="_top">↗ ${x[0]==='Autisti'?'👷 Autisti':'🚛 '+x[0]+' (fornitore)'}</a>`).join('')+'</div>':''}</div>`:'')+(adm?GRP.map(g=>{const s0=g[3][0];return `<button class="nv ${g===cg?'on':''}" data-tab="${s0[0]}"${s0[2]?` data-mzsub="${s0[2]}"`:''} data-grp="${g[0]}">${ICO[g[2]]||''}<span>${g[1]}</span>${g[0]==='cru'&&nc?`<em class="bdg">${nc}</em>`:''}</button>`}).join(''):T.map(([t,l])=>`<button class="nv ${t===tab?'on':''}" data-tab="${t}">${(ICO[t]||'')}<span>${l}</span></button>`).join(''))+`<div class="who"><b>${esc(myName||'Utente')}</b><span class="role">${adm?'Amministratore':'Autista'}</span></div></aside><main>`;
+  let h='<div class="shell"><aside><div class="brand"><i style="font-size:14.5px;font-weight:800">KT</i>Gestionale Kumar</div>'+(adm?`<div class="sw"><button class="swbtn" data-swt="1"><span style="display:flex;align-items:center;gap:8px">${ICO.sw}Cambia profilo</span> <span>${swOpen?'▴':'▾'}</span></button>${swOpen?'<div class="swmenu"><div class="swc">✓ Gestionale Kumar (titolare)</div>'+S.aut.filter(a=>a.forn||String(a.boss||'').startsWith('tit-')).filter(a=>a.id!=='a1').map(a=>`<button class="swbtn" data-vas="${esc((a.forn?a.uid:a.id)+'|'+a.name)}">${a.forn?'🚛 '+esc(a.name)+' (fornitore)':'👷 '+esc(a.name)}</button>`).join('')+'</div>':''}</div>`:'')+(asBy?'<div class="sw"><button class="swbtn" data-vas="back">← Torna titolare</button></div>':'')+(adm?GRP.map(g=>{const s0=g[3][0];return `<button class="nv ${g===cg?'on':''}" data-tab="${s0[0]}"${s0[2]?` data-mzsub="${s0[2]}"`:''} data-grp="${g[0]}">${ICO[g[2]]||''}<span>${g[1]}</span>${g[0]==='cru'&&nc?`<em class="bdg">${nc}</em>`:''}</button>`}).join(''):T.map(([t,l])=>`<button class="nv ${t===tab?'on':''}" data-tab="${t}">${(ICO[t]||'')}<span>${l}</span></button>`).join(''))+`<div class="who"><b>${esc(myName||'Utente')}</b><span class="role">${adm?'Amministratore':'Autista'}</span></div></aside><main>`;
   const title=adm?cg[1]:(T.find(x=>x[0]===tab)||T[0])[1];
   const showM=adm&&tab!=='autisti'&&tab!=='scad'&&tab!=='clienti'&&tab!=='ctl'&&!(tab==='mezzi'&&mzsub!=='giorni'&&mzsub!=='km');
   h+=`<div class="pagehd"><div class="ph"><h2>${title}</h2><span>Oggi è ${new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span></div>${showM?mnav():''}${adm?(()=>{const n=missCount();return n?`<button class="npbtn" data-np="1">⚠ ${n} ${n===1?'viaggio senza importo':'viaggi senza importo'}</button>`:''})():''}${adm?strip:''}</div>`;
@@ -2019,7 +2019,11 @@ $('#app').addEventListener('click',async e=>{
     else{const pp=(S[K.P][u]||{})[id]||[],sm=pp.reduce((a,x)=>a+num(x),0);await db.doc(K.base+u+'/r/'+id).set({prezzo:kind==='pf'?fmtIt(sm):String(Math.round(sm*100)/100)})}}catch(er){fail(er)}return}}
   const b=e.target.closest('button');if(!b||!db)return;msg='';const D=b.dataset;
   try{
-    if(D.swt!==undefined){swOpen=!swOpen;render()}
+    if(D.vas!==undefined){
+      if(D.vas==='back'){if(asBy){role='admin';myId=asBy.id;myName=asBy.name;asBy=null;tab='cru'}}
+      else{const q=D.vas.split('|');if(!asBy)asBy={id:myId,name:myName};role='driver';myId=q[0];myName=q.slice(1).join('|');tab=q[0].startsWith('ext-')?'viaggi':'presenze'}
+      swOpen=false;render()}
+    else if(D.swt!==undefined){swOpen=!swOpen;render()}
     else if(D.mm!==undefined){if(D.mm==='0')month=today().slice(0,7);else{const q=month.split('-').map(Number),d=new Date(q[0],q[1]-1+(+D.mm),1);month=d.getFullYear()+'-'+pad(d.getMonth()+1)}render()}
     else if(D.fpdf!==undefined){const dl=await claude.use('downloads'),f=fattPdf();await shareFile(f.name,f.blob,dl)}
     else if(D.np!==undefined){npOpen=true;render()}

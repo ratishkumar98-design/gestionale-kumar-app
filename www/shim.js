@@ -37,11 +37,35 @@
         let m;
         try{m=await Promise.race([loadMe(u),new Promise((_,j)=>setTimeout(()=>j({code:'timeout'}),15000))])}
         catch(e){await auth.signOut();await login('Errore nel leggere i dati ('+(e.code||e.message)+'). Controlla le regole di Firestore e il documento in "utenti".');continue}
-        if(m){me=m;const o=document.getElementById('kt-login');if(o)o.remove();return me}
+        if(m){me=m;const o=document.getElementById('kt-login');if(o)o.remove();if(me.role==='admin')importBtn();return me}
         await auth.signOut();await login('Questo account non è autorizzato. Chiedi al titolare di abilitarti.');
       }
     })();
     return loginP;
+  }
+
+  function importBtn(){
+    try{if(localStorage.getItem('ktImported')==='1')return}catch(e){}
+    if(document.getElementById('kt-imp'))return;
+    const b=document.createElement('button');b.id='kt-imp';b.textContent='Importa dati';
+    b.style.cssText='position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:9999;padding:10px 14px;border:0;border-radius:20px;background:#0b3c49;color:#fff;font:600 14px system-ui;opacity:.9';
+    const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.style.display='none';document.body.appendChild(f);
+    b.onclick=()=>f.click();
+    f.onchange=async()=>{
+      const file=f.files[0];if(!file)return;
+      try{
+        const j=JSON.parse(await file.text());const docs=j.docs;
+        if(!Array.isArray(docs)||!docs.length)throw new Error('File non valido');
+        if(!confirm('Importo '+docs.length+' documenti in Firebase. Fallo UNA sola volta: sovrascrive i dati con lo stesso nome. Continuo?'))return;
+        for(let i=0;i<docs.length;i+=400){
+          b.textContent='Importo '+Math.min(i+400,docs.length)+'/'+docs.length+'…';
+          const bt=fs.batch();docs.slice(i,i+400).forEach(d=>bt.set(fs.doc(d.path),d.data));await bt.commit();
+        }
+        try{localStorage.setItem('ktImported','1')}catch(e){}
+        alert('Importazione completata: '+docs.length+' documenti. L\'app si riavvia.');location.reload();
+      }catch(e){b.textContent='Importa dati';alert('Importazione non riuscita: '+(e.code||e.message))}
+    };
+    document.body.appendChild(b);
   }
   const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
   const downloads={async save({filename,data}){

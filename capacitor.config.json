@@ -1,0 +1,6 @@
+{
+  "appId": "it.kumartrasporti.gestionale",
+  "appName": "Gestionale Kumar",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}

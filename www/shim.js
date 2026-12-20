@@ -1,0 +1,76 @@
+/* Ponte tra il gestionale (scritto per Claude) e Firebase.
+   Fornisce window.claude.use('user'|'db'|'downloads'|'assets') con la stessa interfaccia. */
+(function(){
+  const cfg=window.FIREBASE_CONFIG||{};
+  const ok=cfg.apiKey&&cfg.apiKey!=='INCOLLA_QUI';
+  let auth,fs,st,me=null,loginP=null;
+  if(ok){firebase.initializeApp(cfg);auth=firebase.auth();fs=firebase.firestore();st=firebase.storage();
+    fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});}
+  const css='position:fixed;inset:0;z-index:99999;background:#f6f1e7;display:grid;place-items:center;padding:20px;font:16px system-ui,sans-serif;color:#101828';
+  function box(html){let o=document.getElementById('kt-login');if(!o){o=document.createElement('div');o.id='kt-login';o.style.cssText=css;document.body.appendChild(o)}o.innerHTML='<div style="max-width:360px;width:100%;background:#fff;border:1px solid #c9c2b3;border-radius:10px;padding:24px">'+html+'</div>';return o}
+  const inp='width:100%;box-sizing:border-box;padding:12px;margin:6px 0 12px;border:1px solid #c9c2b3;border-radius:6px;font:inherit';
+  const btn='width:100%;padding:13px;border:0;border-radius:6px;background:#0f6f7c;color:#fff;font:700 16px system-ui;cursor:pointer';
+  function setupMissing(){box('<h2 style="margin:0 0 8px">Gestionale Kumar</h2><p>Manca la configurazione Firebase. Compila <b>www/firebase-config.js</b> (vedi README) e ricostruisci l\'app.</p>');return new Promise(()=>{})}
+  async function loadMe(u){
+    const d=await fs.doc('utenti/'+u.uid).get();
+    if(!d.exists)return null;
+    const x=d.data();return {uid:u.uid,name:x.name||u.email,role:x.role||'driver',appId:x.appId||u.uid};
+  }
+  function login(msg){
+    return new Promise(res=>{
+      const o=box('<h2 style="margin:0 0 4px">Gestionale Kumar</h2><p style="margin:0 0 14px;color:#3f4a5a">Accedi con la tua email.</p>'+(msg?'<p style="color:#b42318;margin:0 0 10px">'+msg+'</p>':'')+'<label>Email<input id="kte" type="email" autocomplete="username" style="'+inp+'"></label><label>Password<input id="ktp" type="password" autocomplete="current-password" style="'+inp+'"></label><button id="ktg" style="'+btn+'">Accedi</button>');
+      const go=async()=>{
+        const e=o.querySelector('#kte').value.trim(),p=o.querySelector('#ktp').value;
+        try{await auth.signInWithEmailAndPassword(e,p);res()}catch(er){res(login('Email o password non corrette.'))}
+      };
+      o.querySelector('#ktg').onclick=go;o.querySelector('#ktp').onkeydown=ev=>{if(ev.key==='Enter')go()};
+    });
+  }
+  async function ensure(){
+    if(!ok)return setupMissing();
+    if(me)return me;
+    if(loginP)return loginP;
+    loginP=(async()=>{
+      for(;;){
+        let u=await new Promise(r=>{const off=auth.onAuthStateChanged(x=>{off();r(x)})});
+        if(!u){await login();u=auth.currentUser;if(!u)continue}
+        const m=await loadMe(u);
+        if(m){me=m;const o=document.getElementById('kt-login');if(o)o.remove();return me}
+        await auth.signOut();await login('Questo account non è autorizzato. Chiedi al titolare di abilitarti.');
+      }
+    })();
+    return loginP;
+  }
+  const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+  const downloads={async save({filename,data}){
+    const blob=data instanceof Blob?data:new Blob([data]);
+    if(isNative()){
+      const P=window.Capacitor.Plugins,b64=await new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(blob)});
+      const w=await P.Filesystem.writeFile({path:filename,data:b64,directory:'CACHE'});
+      try{await P.Share.share({title:filename,url:w.uri,dialogTitle:filename})}catch(e){if(/cancel/i.test(String(e&&e.message)))throw {code:'declined'};throw e}
+      return;
+    }
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  }};
+  const assets={
+    async upload(blob){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const r=st.ref('docs/'+id);await r.put(blob,{contentType:blob.type||'application/octet-stream'});const url=await r.getDownloadURL();return {id:url,url,sizeBytes:blob.size,contentType:blob.type||''}},
+    async list(){return {assets:[],usage:null}},
+    async delete(id){try{await st.refFromURL(id).delete()}catch(e){}}
+  };
+  const user={
+    async isOwner(){return me.role==='admin'},
+    async canEdit(){return me.role==='admin'},
+    async id(){return me.appId},
+    async me(){return {name:me.name}},
+    async profiles(ids){const out={};const s=await fs.collection('utenti').get();s.forEach(d=>{const x=d.data();if(ids.includes(x.appId))out[x.appId]={name:x.name}});return out},
+    async search(q){q=String(q||'').toLowerCase().trim();if(!q)return [];const s=await fs.collection('utenti').get();const o=[];s.forEach(d=>{const x=d.data();if(String(x.name||'').toLowerCase().includes(q))o.push({id:x.appId,name:x.name})});return o}
+  };
+  window.blobUrl=id=>/^https?:/.test(id)?id:'/_blob/'+id;
+  window.claude={async use(n){
+    if(n==='user'){await ensure();return user}
+    if(n==='db'){await ensure();return fs}
+    if(n==='downloads')return downloads;
+    if(n==='assets'){await ensure();return assets}
+    return null;
+  }};
+})();

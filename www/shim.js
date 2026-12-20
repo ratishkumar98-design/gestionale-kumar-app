@@ -21,7 +21,7 @@
       const o=box('<h2 style="margin:0 0 4px">Gestionale Kumar</h2><p style="margin:0 0 14px;color:#3f4a5a">Accedi con la tua email.</p>'+(msg?'<p style="color:#b42318;margin:0 0 10px">'+msg+'</p>':'')+'<label>Email<input id="kte" type="email" autocomplete="username" style="'+inp+'"></label><label>Password<input id="ktp" type="password" autocomplete="current-password" style="'+inp+'"></label><button id="ktg" style="'+btn+'">Accedi</button>');
       const go=async()=>{
         const e=o.querySelector('#kte').value.trim(),p=o.querySelector('#ktp').value;
-        try{await auth.signInWithEmailAndPassword(e,p);res()}catch(er){res(login('Email o password non corrette.'))}
+        try{await auth.signInWithEmailAndPassword(e,p);res()}catch(er){res(login(er&&(er.code==='auth/invalid-credential'||er.code==='auth/wrong-password'||er.code==='auth/user-not-found'||er.code==='auth/invalid-email')?'Email o password non corrette.':'Accesso non riuscito ('+(er&&er.code||er)+').'))}
       };
       o.querySelector('#ktg').onclick=go;o.querySelector('#ktp').onkeydown=ev=>{if(ev.key==='Enter')go()};
     });
@@ -34,7 +34,9 @@
       for(;;){
         let u=await new Promise(r=>{const off=auth.onAuthStateChanged(x=>{off();r(x)})});
         if(!u){await login();u=auth.currentUser;if(!u)continue}
-        const m=await loadMe(u);
+        let m;
+        try{m=await Promise.race([loadMe(u),new Promise((_,j)=>setTimeout(()=>j({code:'timeout'}),15000))])}
+        catch(e){await auth.signOut();await login('Errore nel leggere i dati ('+(e.code||e.message)+'). Controlla le regole di Firestore e il documento in "utenti".');continue}
         if(m){me=m;const o=document.getElementById('kt-login');if(o)o.remove();return me}
         await auth.signOut();await login('Questo account non è autorizzato. Chiedi al titolare di abilitarti.');
       }

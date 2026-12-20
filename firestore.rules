@@ -6,7 +6,7 @@ service cloud.firestore {
     function admin() { return signed() && me().role == 'admin'; }
     function mine(id) { return signed() && me().appId == id; }
 
-    match /utenti/{u} { allow read: if signed(); allow write: if admin(); }
+    match /utenti/{u} { allow read: if request.auth != null && (request.auth.uid == u || signed()); allow write: if admin(); }
 
     // Solo titolare
     match /prezzimiei/{uid}/r/{d} { allow read, write: if admin(); }
